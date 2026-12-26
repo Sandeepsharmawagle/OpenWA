@@ -45,33 +45,38 @@ interface LayoutProps {
 }
 
 // unscopedOnly: every route behind the page refuses a key restricted to selected sessions, whatever its role.
+type NavSection = 'Core' | 'Automation' | 'Tools' | 'System';
+
 const allNavItems: Array<{
   to: string;
   icon: typeof LayoutDashboard;
   key?: 'dashboard' | 'sessions' | 'chats' | 'numberChecker' | 'webhooks' | 'templates' | 'apiKeys' | 'messageTester' | 'infrastructure' | 'plugins' | 'logs';
   label?: string;
+  section: NavSection;
   adminOnly: boolean;
   unscopedOnly?: boolean;
 }> = [
-  { to: '/', icon: LayoutDashboard, key: 'dashboard', adminOnly: false },
-  { to: '/sessions', icon: Smartphone, key: 'sessions', adminOnly: false },
-  { to: '/chats', icon: MessageSquare, key: 'chats', adminOnly: false },
-  { to: '/broadcast', icon: Megaphone, label: 'Broadcast', adminOnly: false },
-  { to: '/jpm-swgc', icon: Radio, label: 'JPM / SWGC', adminOnly: false },
-  { to: '/auto-broadcast', icon: Repeat, label: 'Auto Broadcast', adminOnly: false },
-  { to: '/scheduler', icon: CalendarClock, label: 'Scheduler', adminOnly: false },
-  { to: '/autoreply', icon: Bot, label: 'Auto Reply', adminOnly: false },
-  { to: '/number-checker', icon: UserCheck, key: 'numberChecker', adminOnly: false },
-  { to: '/webhooks', icon: Webhook, key: 'webhooks', adminOnly: false },
-  { to: '/templates', icon: ClipboardList, key: 'templates', adminOnly: false },
-  { to: '/api-keys', icon: Key, key: 'apiKeys', adminOnly: true, unscopedOnly: true },
-  { to: '/message-tester', icon: Send, key: 'messageTester', adminOnly: false },
+  { to: '/', icon: LayoutDashboard, key: 'dashboard', section: 'Core', adminOnly: false },
+  { to: '/sessions', icon: Smartphone, key: 'sessions', section: 'Core', adminOnly: false },
+  { to: '/chats', icon: MessageSquare, key: 'chats', section: 'Core', adminOnly: false },
+  { to: '/broadcast', icon: Megaphone, label: 'Broadcast', section: 'Automation', adminOnly: false },
+  { to: '/jpm-swgc', icon: Radio, label: 'JPM / SWGC', section: 'Automation', adminOnly: false },
+  { to: '/auto-broadcast', icon: Repeat, label: 'Auto Broadcast', section: 'Automation', adminOnly: false },
+  { to: '/scheduler', icon: CalendarClock, label: 'Scheduler', section: 'Automation', adminOnly: false },
+  { to: '/autoreply', icon: Bot, label: 'Auto Reply', section: 'Automation', adminOnly: false },
+  { to: '/number-checker', icon: UserCheck, key: 'numberChecker', section: 'Tools', adminOnly: false },
+  { to: '/templates', icon: ClipboardList, key: 'templates', section: 'Tools', adminOnly: false },
+  { to: '/message-tester', icon: Send, key: 'messageTester', section: 'Tools', adminOnly: false },
+  { to: '/webhooks', icon: Webhook, key: 'webhooks', section: 'Tools', adminOnly: false },
+  { to: '/api-keys', icon: Key, key: 'apiKeys', section: 'System', adminOnly: true, unscopedOnly: true },
   // Backend /infra/* is ADMIN-only; hide the nav item from non-admins (UX + defense-in-depth).
-  { to: '/infrastructure', icon: Server, key: 'infrastructure', adminOnly: true, unscopedOnly: true },
-  { to: '/plugins', icon: Puzzle, key: 'plugins', adminOnly: true, unscopedOnly: true },
+  { to: '/infrastructure', icon: Server, key: 'infrastructure', section: 'System', adminOnly: true, unscopedOnly: true },
+  { to: '/plugins', icon: Puzzle, key: 'plugins', section: 'System', adminOnly: true, unscopedOnly: true },
   // Backend /audit is ADMIN-only too.
-  { to: '/logs', icon: FileText, key: 'logs', adminOnly: true },
+  { to: '/logs', icon: FileText, key: 'logs', section: 'System', adminOnly: true },
 ];
+
+const NAV_SECTIONS: readonly NavSection[] = ['Core', 'Automation', 'Tools', 'System'];
 
 const themeIcons = { light: Sun, dark: Moon, system: Monitor };
 
@@ -320,69 +325,84 @@ export function Layout({ onLogout, userRole }: LayoutProps) {
         </div>
 
         <nav className="sidebar-nav">
-          {navItems.map(({ to, icon: Icon, key, label: customLabel }) => {
-            const label = customLabel ?? t(`nav.${key}`);
+          {NAV_SECTIONS.map(section => {
+            const sectionItems = navItems.filter(item => item.section === section);
+            if (sectionItems.length === 0) return null;
             return (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-                end={to === '/'}
-                onClick={handleNavClick}
-                title={label}
-              >
-                <Icon size={18} strokeWidth={1.75} className="nav-icon" />
-                {!collapsed && <span>{label}</span>}
-              </NavLink>
+              <div key={section} className="nav-section">
+                {collapsed ? (
+                  section !== 'Core' && <div className="nav-section-divider" aria-hidden="true" />
+                ) : (
+                  <div className="nav-section-label">{section}</div>
+                )}
+                {sectionItems.map(({ to, icon: Icon, key, label: customLabel }) => {
+                  const label = customLabel ?? t(`nav.${key}`);
+                  return (
+                    <NavLink
+                      key={to}
+                      to={to}
+                      className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                      end={to === '/'}
+                      onClick={handleNavClick}
+                      title={label}
+                    >
+                      <Icon size={18} strokeWidth={1.75} className="nav-icon" />
+                      {!collapsed && <span>{label}</span>}
+                    </NavLink>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>
 
         <div className="sidebar-footer">
-          <div className="language-menu" ref={languageMenuRef}>
-            <button
-              ref={languageButtonRef}
-              className="theme-toggle-btn"
-              onClick={() => setIsLanguageMenuOpen(open => !open)}
-              title={languageButtonName}
-              aria-label={languageButtonName}
-              aria-expanded={isLanguageMenuOpen}
-            >
-              <Languages size={18} />
-              {!collapsed && <span>{languageLabel}</span>}
-            </button>
-            {/* A disclosure of plain buttons, not role="menu": it keeps no roving focus or arrow keys, and the
-                role would promise them. */}
-            {isLanguageMenuOpen && (
-              <div className="language-menu-list" role="group" aria-label={t('common.language')}>
-                {languageOptions.map(option => (
-                  <button
-                    key={option.value}
-                    className={`language-menu-item ${option.value === currentLang ? 'active' : ''}`}
-                    onClick={() => changeLanguage(option.value)}
-                    aria-current={option.value === currentLang ? 'true' : undefined}
-                  >
-                    <span>{option.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="appearance-menu">
-            <button
-              className="theme-toggle-btn"
-              onClick={toggleTheme}
-              title={themeButtonName}
-              aria-label={themeButtonName}
-            >
-              <span className="appearance-button-cue" aria-hidden="true">
-                <ThemeIcon size={16} />
-              </span>
-              {!collapsed && <span>{themeLabel}</span>}
-            </button>
+          <div className={`sidebar-utilities ${collapsed ? 'stacked' : ''}`}>
+            <div className="language-menu" ref={languageMenuRef}>
+              <button
+                ref={languageButtonRef}
+                className="theme-toggle-btn"
+                onClick={() => setIsLanguageMenuOpen(open => !open)}
+                title={languageButtonName}
+                aria-label={languageButtonName}
+                aria-expanded={isLanguageMenuOpen}
+              >
+                <Languages size={16} />
+                {!collapsed && <span>{languageLabel}</span>}
+              </button>
+              {/* A disclosure of plain buttons, not role="menu": it keeps no roving focus or arrow keys, and the
+                  role would promise them. */}
+              {isLanguageMenuOpen && (
+                <div className="language-menu-list" role="group" aria-label={t('common.language')}>
+                  {languageOptions.map(option => (
+                    <button
+                      key={option.value}
+                      className={`language-menu-item ${option.value === currentLang ? 'active' : ''}`}
+                      onClick={() => changeLanguage(option.value)}
+                      aria-current={option.value === currentLang ? 'true' : undefined}
+                    >
+                      <span>{option.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="appearance-menu">
+              <button
+                className="theme-toggle-btn"
+                onClick={toggleTheme}
+                title={themeButtonName}
+                aria-label={themeButtonName}
+              >
+                <span className="appearance-button-cue" aria-hidden="true">
+                  <ThemeIcon size={16} />
+                </span>
+                {!collapsed && <span>{themeLabel}</span>}
+              </button>
+            </div>
           </div>
           <button className="logout-btn" onClick={onLogout} title={t('common.logout')}>
-            <LogOut size={20} />
+            <LogOut size={18} strokeWidth={1.75} />
             {!collapsed && <span>{t('common.logout')}</span>}
           </button>
         </div>
