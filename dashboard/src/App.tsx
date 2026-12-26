@@ -238,7 +238,9 @@ function AppContent() {
           <Routes>
             <Route
               path="/login"
-              element={<Login onLogin={handleLogin} notice={logoutIncomplete ? t('login.logoutIncomplete') : undefined} />}
+              element={
+                <Login onLogin={handleLogin} notice={logoutIncomplete ? t('login.logoutIncomplete') : undefined} />
+              }
             />
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
